@@ -153,6 +153,19 @@ controls.minDistance = 0.6;
 controls.maxDistance = 9;
 controls.maxPolarAngle = Math.PI * 0.51;
 
+// two pods (2026-12-10, "整合一起可切换 pods 型号 L， XL"): same viewer, same parts and
+// material names; XL is 500 mm deeper (6 people), so its inside views sit further apart.
+const MODELS = {
+  L:  { file: './spacenook-L.glb?v=xl1',  name: 'Space L · 4 人舱',  dims: '2200 × 1532 × 2300 mm' },
+  XL: { file: './spacenook-XL.glb?v=xl1', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
+};
+const VIEWS_XL = {
+  hero:    { pos: [3.4, 2.0, 4.9],   target: [0, 1.05, 0],      inside: false },
+  front:   { pos: [0, 1.25, 5.7],    target: [0, 1.15, 0],      inside: false },
+  inside:  { pos: [0.0, 1.35, 0.86], target: [0, 1.0, -0.98],   inside: true },
+  ceiling: { pos: [0.0, 1.15, 0.85], target: [0.0, 2.18, -0.15], inside: true },
+  rear:    { pos: [1.6, 0.75, -3.6], target: [0.2, 0.45, -1.05], inside: false },
+};
 const VIEWS = {
   hero:    { pos: [3.1, 1.9, 4.3],   target: [0, 1.05, 0],      inside: false },
   front:   { pos: [0, 1.25, 5.2],    target: [0, 1.15, 0],      inside: false },
@@ -183,9 +196,13 @@ const groups = {
   // door handle (2026-12-07): oak bar from the DWG, or the black plastic pull from
   // spacenook-L-ref.blend (Handle_Plastic_* in the GLB); the picker shows one set, hides the other
   handle:   { list: HANDLES,   match: () => false, mats: [], pick: 0, target: null, kind: 'handle' },
-  // luxury sofa: strip 1 of the four wall strips (the one behind the sofa top) takes its own
-  // colour ("可变色"); picked from the 沙发 tab. Starts coral, as in his photo.
-  accent:   { list: SOFAS,     match: (n) => n === 'SN_Sofa_Fabric_LuxAccent', mats: [], pick: 21, target: null },
+  // luxury sofa: each of the four wall strips takes its own colour ("4个都能单独切换颜色"),
+  // picked from the 沙发 tab. Strip 1 (behind the sofa top) starts coral, as in his photo;
+  // strips 2-4 start in the sofa fabric. Each strip gets its own material (SN_LuxPanel_i) on load.
+  p0:       { list: SOFAS,     match: (n) => n === 'SN_LuxPanel_0', mats: [], pick: 21, target: null },
+  p1:       { list: SOFAS,     match: (n) => n === 'SN_LuxPanel_1', mats: [], pick: -1, target: null },
+  p2:       { list: SOFAS,     match: (n) => n === 'SN_LuxPanel_2', mats: [], pick: -1, target: null },
+  p3:       { list: SOFAS,     match: (n) => n === 'SN_LuxPanel_3', mats: [], pick: -1, target: null },
 };
 // sofa package (2026-12-07): basic = plain-weave sofa on the felt wall; luxury = boucle sofa
 // plus the horizontal upholstered strips above it (Lux_Panel_* in the GLB). The strips are a
@@ -247,7 +264,7 @@ function applyTier(t) {
 const handleMeshes = [];
 const handleLooks = { oak: null, black: null };
 const plasticHandle = [];   // the ref plastic pull + its gaskets, set screws and bolts
-let ledMats = [];
+let ledMats = [];   // per pod, set by showPod
 let pirMat = null;
 let camTween = null;
 
@@ -413,8 +430,17 @@ function upgrade(m) {
   return out;
 }
 
-gltfLoader.load('./spacenook-L.glb?v=handled2', (gltf) => {
+const LISTS = { luxPanels, sofaBasic, sofaLegs, handleMeshes, plasticHandle };
+const pods = {};
+let podKey = null;
+let podObj = null;
+let firstPod = true;
+function buildPod(gltf) {
   const pod = gltf.scene;
+  Object.values(LISTS).forEach((a) => { a.length = 0; });
+  Object.values(groups).forEach((g) => { g.mats = []; });
+  ledMats = []; pirMat = null; doorPivot = null;
+  const panelMats = [];
   // glass: reflections are added at full strength (not faded by opacity, which is what
   // made plain alpha glass look like thin plastic); the body only tints what is behind
   // it a little. Transmission was tried and blurs the interior, so it is not used.
@@ -471,7 +497,13 @@ outgoingLight += vec3(uSheen * min(0.03 + 0.15 * snF + 0.05 * snSky + 0.08 * snB
     }
     // the ceiling (White_Ceiling) keeps the wall felt from the DWG: in the real pod the wall
     // panels and the ceiling are one felt, and the interior colour picker changes both
-    const mats = mats0.map(upgrade);
+    let mats = mats0.map(upgrade);
+    const pm = /^Lux_Panel_[LR]_(\d)/.exec(o.name) || /^Lux_Panel_[LR]_(\d)/.exec(o.parent?.name || '');
+    if (pm) {
+      const i = +pm[1];
+      if (!panelMats[i]) { panelMats[i] = mats[0].clone(); panelMats[i].name = 'SN_LuxPanel_' + i; }
+      mats = [panelMats[i]];
+    }
     o.material = Array.isArray(o.material) ? mats : mats[0];
     const tile = mats.find((m) => m.userData.tile)?.userData.tile;
     if (tile) boxUV(o, tile);
@@ -516,18 +548,72 @@ outgoingLight += vec3(uSheen * min(0.03 + 0.15 * snF + 0.05 * snSky + 0.08 * snB
     });
   }
   ledMats.forEach((m) => { m.emissive = new THREE.Color(0xfff4e4); m.emissiveIntensity = 0; m.toneMapped = true; });
-  scene.add(pod);
-  for (const [key, g] of Object.entries(groups)) if (g.pick >= 0) applyColour(key, g.pick, true);
-  renderSwatches();
-  setView('hero', true);
   if (!doorPivot) console.warn('Door_Pivot not found');
+  // the interior area lights follow this pod's two ceiling LED strips
+  pod.updateMatrixWorld(true);
+  const leds = [];
+  pod.traverse((o) => {
+    if (!/^White_LEDStrip/.test(o.name)) return;
+    const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3());
+    leds.push({ x: c.x, y: b.min.y - 0.003, z: c.z, len: b.max.z - b.min.z });
+  });
+  leds.sort((a, b) => a.x - b.x);
+  const size = new THREE.Box3().setFromObject(pod).getSize(new THREE.Vector3());
+  return {
+    pod, leds, depth: size.z, ledMats, pirMat, doorPivot,
+    lists: Object.fromEntries(Object.entries(LISTS).map(([k, a]) => [k, [...a]])),
+    mats: Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, g.mats])),
+  };
+}
+
+function showPod(key) {
+  const r = pods[key];
+  if (podObj) scene.remove(podObj);
+  for (const [k, a] of Object.entries(LISTS)) { a.length = 0; a.push(...r.lists[k]); }
+  for (const [k, g] of Object.entries(groups)) g.mats = r.mats[k];
+  ({ ledMats, pirMat, doorPivot } = r);
+  podObj = r.pod; podKey = key;
+  scene.add(podObj);
+  r.leds.forEach((s, i) => {
+    const l = areaLights[i];
+    if (!l) return;
+    l.position.set(s.x, s.y, s.z);
+    l.height = s.len;
+    l.lookAt(s.x, 0, s.z);
+  });
+  blobMesh.scale.y = r.depth / 1.6;
+  for (const [k, g] of Object.entries(groups)) if (g.pick >= 0) applyColour(k, g.pick, true);
+  applyTier(tier);
+  renderSwatches();
+  setView(firstPod ? 'hero' : currentView, firstPod);
+  if (firstPod) pickPixelRatio();
+  firstPod = false;
   renderer.shadowMap.needsUpdate = true;
-  pickPixelRatio();
   wake();
   loaderEl.classList.add('done');
-}, undefined, (err) => {
-  loaderEl.querySelector('span').textContent = '模型载入失败：' + (err?.message || err);
-});
+}
+
+const modelBtns = [...document.querySelectorAll('.models button')];
+const modelNameEl = document.querySelector('.brand .model');
+const dimsEl = document.querySelector('.brand .dims');
+function setModel(key) {
+  const M = MODELS[key];
+  modelBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.model === key));
+  modelNameEl.textContent = M.name;
+  dimsEl.textContent = M.dims;
+  document.title = `spacenook · ${M.name}`;
+  history.replaceState(null, '', key === 'L' ? location.pathname : '#XL');
+  if (pods[key]) { showPod(key); return; }
+  loaderEl.classList.remove('done');
+  barEl.style.width = '0%';
+  gltfLoader.load(M.file, (gltf) => {
+    pods[key] = buildPod(gltf);
+    if (modelBtns.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.model === key) showPod(key);
+  }, undefined, (err) => {
+    loaderEl.querySelector('span').textContent = '模型载入失败：' + (err?.message || err);
+  });
+}
+modelBtns.forEach((b) => b.addEventListener('click', () => setModel(b.dataset.model)));
 
 // ---------- UI ----------
 const doorBtn = document.getElementById('door');
@@ -643,8 +729,10 @@ function applyColour(key, index, instant = false) {
 }
 
 const tierEl = document.getElementById('tier');
-// which part of the luxury sofa the swatches colour: the sofa (with strips 2-4) or strip 1
-const PARTS = [{ key: 'sofa', name: '沙发 + 第 2–4 片' }, { key: 'accent', name: '第 1 片' }];
+// which part of the luxury sofa the swatches colour: the sofa, or one of the four wall strips
+// (墙板 1 is the lowest, behind the sofa top)
+const PARTS = [{ key: 'sofa', name: '沙发' }, { key: 'p0', name: '墙板 1' }, { key: 'p1', name: '墙板 2' },
+  { key: 'p2', name: '墙板 3' }, { key: 'p3', name: '墙板 4' }];
 let sofaPart = 'sofa';
 const partEl = document.getElementById('part');
 partEl.replaceChildren(...PARTS.map((pt) => {
@@ -655,7 +743,7 @@ partEl.replaceChildren(...PARTS.map((pt) => {
   b.addEventListener('click', () => { sofaPart = pt.key; showAll = false; renderSwatches(); });
   return b;
 }));
-const swatchKey = () => (activeGroup === 'sofa' && tier === 1 && sofaPart === 'accent' ? 'accent' : activeGroup);
+const swatchKey = () => (activeGroup === 'sofa' && tier === 1 ? sofaPart : activeGroup);
 tierEl.replaceChildren(...TIERS.map((t, i) => {
   const b = document.createElement('button');
   b.type = 'button';
@@ -811,7 +899,7 @@ renderSwatches();
 let currentView = 'hero';
 function setView(name, instant = false) {
   wake();
-  const v = VIEWS[name];
+  const v = (podKey === 'XL' ? VIEWS_XL : VIEWS)[name];
   currentView = name;
   viewBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === name));
   controls.minDistance = v.inside ? 0.05 : 0.6;
@@ -952,3 +1040,6 @@ window.__pod = {
   state, setView, toggleDoor, setOccupied, groups, applyColour, camera, controls, scene, THREE, wake, setNight, renderer, composer, sun,
   capture: () => { renderer.shadowMap.needsUpdate = true; composer.render(); return canvas.toDataURL('image/jpeg', 0.9); },
 };
+
+// start on L, or XL when the link ends in #XL
+setModel(location.hash === '#XL' ? 'XL' : 'L');
