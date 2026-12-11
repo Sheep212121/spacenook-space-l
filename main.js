@@ -157,7 +157,7 @@ controls.maxPolarAngle = Math.PI * 0.51;
 // material names; XL is 500 mm deeper (6 people), so its inside views sit further apart.
 const MODELS = {
   // S (2026-12-11): the single-person pod; its picker only offers the shell and the felt
-  S:  { file: './spacenook-S.glb?v=s23',   name: 'Space S · 单人舱',  dims: '1080 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
+  S:  { file: './spacenook-S.glb?v=s24',   name: 'Space S · 单人舱',  dims: '1080 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
   L:  { file: './spacenook-L.glb?v=c1',  name: 'Space L · 4 人舱',  dims: '2200 × 1532 × 2300 mm' },
   XL: { file: './spacenook-XL.glb?v=xl17', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
 };
@@ -381,6 +381,12 @@ const LOOKS = [
       transparent: true, opacity: 0.82, envMapIntensity: 1.0 }) },
   { test: (n) => n === 'SN_Chrome_Zinc', make: () => ({ color: new THREE.Color(0xc9ced4), roughness: 0.26, metalness: 1, envMapIntensity: 1.2 }) },
   { test: (n) => n.startsWith('SN_Chrome'), make: (c) => ({ color: c, roughness: 0.12, metalness: 1, envMapIntensity: 1.2 }) },
+  // bar stool (owner's marked photo, 2026-12-11): frame tube in satin spray paint, column / base in
+  // gloss silver steel
+  { test: (n) => n === 'SN_Stool_Paint', make: () => ({ color: new THREE.Color(0xe4e4e1), roughness: 0.38, metalness: 0,
+      clearcoat: 0.35, clearcoatRoughness: 0.3, specularIntensity: 0.6, envMapIntensity: 0.9 }) },
+  { test: (n) => n === 'SN_Stool_Steel', make: () => ({ color: new THREE.Color(0xd2d5d9), roughness: 0.14, metalness: 1,
+      clearcoat: 0.8, clearcoatRoughness: 0.06, envMapIntensity: 1.3 }) },
   { test: (n) => n === 'SN_Table_White', make: (c) => ({ color: c, roughness: 0.32, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4 }) },
   { test: (n) => n === 'SN_Table_Metal_White', make: (c) => ({ color: c, roughness: 0.4, metalness: 0.0, specularIntensity: 0.6 }) },
   { test: (n) => n === 'SN_Rubber' || n.startsWith('SN_Plug_Rubber'), make: (c) => ({ color: c, roughness: 0.85, metalness: 0, specularIntensity: 0.35 }) },
