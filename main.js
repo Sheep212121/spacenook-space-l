@@ -157,7 +157,7 @@ controls.maxPolarAngle = Math.PI * 0.51;
 // material names; XL is 500 mm deeper (6 people), so its inside views sit further apart.
 const MODELS = {
   L:  { file: './spacenook-L.glb?v=xl1',  name: 'Space L · 4 人舱',  dims: '2200 × 1532 × 2300 mm' },
-  XL: { file: './spacenook-XL.glb?v=xl9', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
+  XL: { file: './spacenook-XL.glb?v=xl10', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
 };
 const VIEWS_XL = {
   hero:    { pos: [3.4, 2.0, 4.9],   target: [0, 1.05, 0],      inside: false },
