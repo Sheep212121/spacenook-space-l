@@ -157,9 +157,9 @@ controls.maxPolarAngle = Math.PI * 0.51;
 // material names; XL is 500 mm deeper (6 people), so its inside views sit further apart.
 const MODELS = {
   // S (2026-12-11): the single-person pod; its picker only offers the shell and the felt
-  S:  { file: './spacenook-S.glb?v=s1',   name: 'Space S · 单人舱',  dims: '1080 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
-  L:  { file: './spacenook-L.glb?v=xl1',  name: 'Space L · 4 人舱',  dims: '2200 × 1532 × 2300 mm' },
-  XL: { file: './spacenook-XL.glb?v=xl12', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
+  S:  { file: './spacenook-S.glb?v=s2',   name: 'Space S · 单人舱',  dims: '1080 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
+  L:  { file: './spacenook-L.glb?v=c1',  name: 'Space L · 4 人舱',  dims: '2200 × 1532 × 2300 mm' },
+  XL: { file: './spacenook-XL.glb?v=xl16', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
 };
 const VIEWS_XL = {
   hero:    { pos: [3.4, 2.0, 4.9],   target: [0, 1.05, 0],      inside: false },
@@ -194,6 +194,26 @@ const state = {
   pirPulse: 0,
 };
 let doorPivot = null;
+// slide-arm door closer (web_finish.py): the arm hangs from the door, its far end runs in a
+// rail fixed on the door head; each frame the arm is turned so it reaches the rail
+let closer = null;
+const _cv = { b: new THREE.Vector3(), a0: new THREE.Vector3(), s: new THREE.Vector3() };
+function updateCloser() {
+  const c = closer;
+  if (!c || !doorPivot) return;
+  doorPivot.updateMatrixWorld(true);
+  const B = c.arm.getWorldPosition(_cv.b);
+  const d = _cv.s.copy(c.a1).sub(c.a0); d.y = 0;
+  const len = d.length(); d.divideScalar(len);
+  const wx = B.x - c.a0.x, wz = B.z - c.a0.z;
+  const dw = d.x * wx + d.z * wz;
+  const disc = dw * dw - (wx * wx + wz * wz) + c.L * c.L;
+  const t = Math.min(len, Math.max(0, dw + Math.sqrt(Math.max(0, disc))));
+  const S = _cv.a0.set(c.a0.x + d.x * t, c.a0.y, c.a0.z + d.z * t);
+  c.slider.position.copy(c.slider.parent.worldToLocal(S.clone()));
+  const v = doorPivot.worldToLocal(S.clone()).sub(c.arm.position);
+  c.arm.rotation.set(0, Math.atan2(v.z, -v.x), 0);
+}
 const HANDLES = [
   { name: '木纹门把', code: '橡木纹', hex: '#b9895a', img: './tex/oak_c.png', look: 'oak' },
   { name: '黑色塑料门把', code: '哑光 ABS', hex: '#1b1b1d', look: 'black' },
@@ -494,6 +514,16 @@ outgoingLight += vec3(uSheen * min(0.03 + 0.15 * snF + 0.05 * snSky + 0.08 * snB
   pod.traverse((o) => { if (o.isMesh) meshes.push(o); });
   pod.traverse((o) => { if (o.name === 'Door_Pivot') doorPivot = o; });
   pod.updateMatrixWorld(true);
+  const cn = {};
+  pod.traverse((o) => { if (/^Closer_(Arm|Slider|RailA|RailB)$/.test(o.name)) cn[o.name] = o; });
+  let podCloser = null;
+  if (cn.Closer_Arm && cn.Closer_Slider && cn.Closer_RailA && cn.Closer_RailB) {
+    const a0 = cn.Closer_RailA.getWorldPosition(new THREE.Vector3());
+    const a1 = cn.Closer_RailB.getWorldPosition(new THREE.Vector3());
+    const b = cn.Closer_Arm.getWorldPosition(new THREE.Vector3());
+    const s = cn.Closer_Slider.getWorldPosition(new THREE.Vector3());
+    podCloser = { arm: cn.Closer_Arm, slider: cn.Closer_Slider, a0, a1, L: Math.hypot(s.x - b.x, s.z - b.z) };
+  }
   for (const o of meshes) {
     const mats0 = Array.isArray(o.material) ? o.material : [o.material];
     const isGlass = mats0.some((m) => m.name.startsWith('SN_Glass') && !m.name.includes('Print'));
@@ -569,7 +599,7 @@ outgoingLight += vec3(uSheen * min(0.03 + 0.15 * snF + 0.05 * snSky + 0.08 * snB
   leds.sort((a, b) => a.x - b.x);
   const size = new THREE.Box3().setFromObject(pod).getSize(new THREE.Vector3());
   return {
-    pod, leds, depth: size.z, ledMats, pirMat, doorPivot,
+    pod, leds, depth: size.z, ledMats, pirMat, doorPivot, closer: podCloser,
     lists: Object.fromEntries(Object.entries(LISTS).map(([k, a]) => [k, [...a]])),
     mats: Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, g.mats])),
   };
@@ -580,7 +610,9 @@ function showPod(key) {
   if (podObj) scene.remove(podObj);
   for (const [k, a] of Object.entries(LISTS)) { a.length = 0; a.push(...r.lists[k]); }
   for (const [k, g] of Object.entries(groups)) g.mats = r.mats[k];
-  ({ ledMats, pirMat, doorPivot } = r);
+  ({ ledMats, pirMat, doorPivot, closer } = r);
+  if (doorPivot) doorPivot.rotation.y = state.door * DOOR_OPEN;
+  updateCloser();
   podObj = r.pod; podKey = key;
   scene.add(podObj);
   r.leds.forEach((s, i) => {
@@ -1006,6 +1038,7 @@ function frame() {
   const doorRate = reduceMotion ? 60 : 3.2;
   state.door = approach(state.door, state.doorTarget, doorRate, dt);
   if (doorPivot) doorPivot.rotation.y = state.door * DOOR_OPEN;
+  updateCloser();
   if (Math.abs(state.door - state.doorTarget) > 1e-4) { active = true; renderer.shadowMap.needsUpdate = true; }
   if (Math.abs(state.light - state.lightTarget) > 1e-4) active = true;
 
