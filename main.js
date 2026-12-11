@@ -158,6 +158,8 @@ controls.maxPolarAngle = Math.PI * 0.51;
 const MODELS = {
   // S (2026-12-11): the single-person pod; its picker only offers the shell and the felt
   S:  { file: './spacenook-S.glb?v=s24',   name: 'Space S · 单人舱',  dims: '1080 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
+  // S+ (2026-12-11): the 学习舱 (study pod) DWG, 1250 wide, fitted out as S
+  'S+': { file: './spacenook-SPlus.glb?v=sp1', name: 'Space S+ · 学习舱', dims: '1250 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
   L:  { file: './spacenook-L.glb?v=c1',  name: 'Space L · 4 人舱',  dims: '2200 × 1532 × 2300 mm' },
   XL: { file: './spacenook-XL.glb?v=xl17', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
 };
@@ -174,6 +176,14 @@ const VIEWS_S = {
   inside:  { pos: [0.25, 1.45, 0.42], target: [-0.3, 1.05, -0.3], inside: true },
   ceiling: { pos: [0.0, 1.15, 0.3],  target: [0.0, 2.2, -0.05], inside: true },
   rear:    { pos: [1.2, 0.8, -2.6],  target: [0.1, 0.6, -0.5],  inside: false },
+};
+// S+ is 170 mm wider than S and its door handle sits further right: the inside view stands right of it
+const VIEWS_SP = {
+  hero:    { pos: [2.8, 2.0, 4.4],   target: [0, 1.1, 0],       inside: false },
+  front:   { pos: [0, 1.25, 5.1],    target: [0, 1.15, 0],      inside: false },
+  inside:  { pos: [0.40, 1.45, 0.36], target: [-0.35, 1.05, -0.25], inside: true },
+  ceiling: { pos: [0.05, 1.15, 0.3], target: [0.0, 2.2, -0.05], inside: true },
+  rear:    { pos: [1.3, 0.8, -2.7],  target: [0.1, 0.6, -0.5],  inside: false },
 };
 const VIEWS = {
   hero:    { pos: [3.1, 1.9, 4.3],   target: [0, 1.05, 0],      inside: false },
@@ -950,7 +960,7 @@ renderSwatches();
 let currentView = 'hero';
 function setView(name, instant = false) {
   wake();
-  const v = (podKey === 'XL' ? VIEWS_XL : podKey === 'S' ? VIEWS_S : VIEWS)[name];
+  const v = (podKey === 'XL' ? VIEWS_XL : podKey === 'S' ? VIEWS_S : podKey === 'S+' ? VIEWS_SP : VIEWS)[name];
   currentView = name;
   viewBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === name));
   controls.minDistance = v.inside ? 0.05 : 0.6;
@@ -1093,5 +1103,5 @@ window.__pod = {
   capture: () => { renderer.shadowMap.needsUpdate = true; composer.render(); return canvas.toDataURL('image/jpeg', 0.9); },
 };
 
-// start on L, or S / XL when the link ends in #S / #XL
+// start on L, or S / S+ / XL when the link ends in #S / #S+ / #XL
 setModel(MODELS[location.hash.slice(1)] ? location.hash.slice(1) : 'L');
