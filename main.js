@@ -157,9 +157,9 @@ controls.maxPolarAngle = Math.PI * 0.51;
 // material names; XL is 500 mm deeper (6 people), so its inside views sit further apart.
 const MODELS = {
   // S (2026-12-11): the single-person pod; its picker only offers the shell and the felt
-  S:  { file: './spacenook-S.glb?v=s29',   name: 'Space S · 单人舱',  dims: '1080 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
+  S:  { file: './spacenook-S.glb?v=s30',   name: 'Space S · 单人舱',  dims: '1080 × 990 × 2300 mm', groups: ['exterior', 'interior', 'handle'] },
   // S+ (2026-12-11): the 学习舱 (study pod) DWG, 1250 wide, fitted out as S
-  'S+': { file: './spacenook-SPlus.glb?v=sp6', name: 'Space S+ · 学习舱', dims: '1250 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
+  'S+': { file: './spacenook-SPlus.glb?v=sp7', name: 'Space S+ · 学习舱', dims: '1250 × 990 × 2300 mm', groups: ['exterior', 'interior', 'handle'] },
   // M (2026-12-11): the 双人舱 (2-person) DWG, tub chairs and wall table as the owner's photos; shell, felt and handle (oak / black) pickers
   M:  { file: './spacenook-M.glb?v=m2',   name: 'Space M · 双人舱',  dims: '1638 × 1282 × 2300 mm', groups: ['exterior', 'interior', 'handle'] },
   L:  { file: './spacenook-L.glb?v=c1',  name: 'Space L · 4 人舱',  dims: '2200 × 1532 × 2300 mm' },
