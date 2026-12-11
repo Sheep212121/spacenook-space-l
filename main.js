@@ -160,6 +160,8 @@ const MODELS = {
   S:  { file: './spacenook-S.glb?v=s28',   name: 'Space S · 单人舱',  dims: '1080 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
   // S+ (2026-12-11): the 学习舱 (study pod) DWG, 1250 wide, fitted out as S
   'S+': { file: './spacenook-SPlus.glb?v=sp5', name: 'Space S+ · 学习舱', dims: '1250 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
+  // M (2026-12-11): the 双人舱 (2-person) DWG, its own table and two seats; shell and felt pickers as S
+  M:  { file: './spacenook-M.glb?v=m1',   name: 'Space M · 双人舱',  dims: '1638 × 1282 × 2300 mm', groups: ['exterior', 'interior'] },
   L:  { file: './spacenook-L.glb?v=c1',  name: 'Space L · 4 人舱',  dims: '2200 × 1532 × 2300 mm' },
   XL: { file: './spacenook-XL.glb?v=xl19', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
 };
@@ -184,6 +186,14 @@ const VIEWS_SP = {
   inside:  { pos: [0.40, 1.45, 0.36], target: [-0.35, 1.05, -0.25], inside: true },
   ceiling: { pos: [0.05, 1.15, 0.3], target: [0.0, 2.2, -0.05], inside: true },
   rear:    { pos: [1.3, 0.8, -2.7],  target: [0.1, 0.6, -0.5],  inside: false },
+};
+// M: 1638 wide, 1282 deep; the inside view stands by the door and looks at the table corner
+const VIEWS_M = {
+  hero:    { pos: [2.9, 1.95, 4.1],  target: [0, 1.1, 0],       inside: false },
+  front:   { pos: [0, 1.25, 5.0],    target: [0, 1.15, 0],      inside: false },
+  inside:  { pos: [0.62, 1.85, 0.55], target: [-0.25, 0.75, -0.35], inside: true },
+  ceiling: { pos: [0.0, 1.15, 0.45], target: [0.0, 2.2, -0.1],  inside: true },
+  rear:    { pos: [1.4, 0.8, -2.9],  target: [0.15, 0.55, -0.6], inside: false },
 };
 const VIEWS = {
   hero:    { pos: [3.1, 1.9, 4.3],   target: [0, 1.05, 0],      inside: false },
@@ -989,7 +999,7 @@ renderSwatches();
 let currentView = 'hero';
 function setView(name, instant = false) {
   wake();
-  const v = (podKey === 'XL' ? VIEWS_XL : podKey === 'S' ? VIEWS_S : podKey === 'S+' ? VIEWS_SP : VIEWS)[name];
+  const v = (podKey === 'XL' ? VIEWS_XL : podKey === 'S' ? VIEWS_S : podKey === 'S+' ? VIEWS_SP : podKey === 'M' ? VIEWS_M : VIEWS)[name];
   currentView = name;
   viewBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === name));
   controls.minDistance = v.inside ? 0.05 : 0.6;
@@ -1132,5 +1142,5 @@ window.__pod = {
   capture: () => { renderer.shadowMap.needsUpdate = true; composer.render(); return canvas.toDataURL('image/jpeg', 0.9); },
 };
 
-// start on L, or S / S+ / XL when the link ends in #S / #S+ / #XL
+// start on L, or S / S+ / M / XL when the link ends in #S / #S+ / #M / #XL
 setModel(MODELS[location.hash.slice(1)] ? location.hash.slice(1) : 'L');
