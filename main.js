@@ -157,9 +157,9 @@ controls.maxPolarAngle = Math.PI * 0.51;
 // material names; XL is 500 mm deeper (6 people), so its inside views sit further apart.
 const MODELS = {
   // S (2026-12-11): the single-person pod; its picker only offers the shell and the felt
-  S:  { file: './spacenook-S.glb?v=s7',   name: 'Space S · 单人舱',  dims: '1080 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
+  S:  { file: './spacenook-S.glb?v=s8',   name: 'Space S · 单人舱',  dims: '1080 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
   L:  { file: './spacenook-L.glb?v=c1',  name: 'Space L · 4 人舱',  dims: '2200 × 1532 × 2300 mm' },
-  XL: { file: './spacenook-XL.glb?v=xl16', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
+  XL: { file: './spacenook-XL.glb?v=xl17', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
 };
 const VIEWS_XL = {
   hero:    { pos: [3.4, 2.0, 4.9],   target: [0, 1.05, 0],      inside: false },
