@@ -156,6 +156,8 @@ controls.maxPolarAngle = Math.PI * 0.51;
 // two pods (2026-12-10, "整合一起可切换 pods 型号 L， XL"): same viewer, same parts and
 // material names; XL is 500 mm deeper (6 people), so its inside views sit further apart.
 const MODELS = {
+  // S (2026-12-11): the single-person pod; its picker only offers the shell and the felt
+  S:  { file: './spacenook-S.glb?v=s1',   name: 'Space S · 单人舱',  dims: '1080 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
   L:  { file: './spacenook-L.glb?v=xl1',  name: 'Space L · 4 人舱',  dims: '2200 × 1532 × 2300 mm' },
   XL: { file: './spacenook-XL.glb?v=xl12', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
 };
@@ -165,6 +167,13 @@ const VIEWS_XL = {
   inside:  { pos: [0.0, 1.35, 0.86], target: [0, 1.0, -0.98],   inside: true },
   ceiling: { pos: [0.0, 1.15, 0.85], target: [0.0, 2.18, -0.15], inside: true },
   rear:    { pos: [1.6, 0.75, -3.6], target: [0.2, 0.45, -1.05], inside: false },
+};
+const VIEWS_S = {
+  hero:    { pos: [2.6, 2.0, 4.2],   target: [0, 1.1, 0],       inside: false },
+  front:   { pos: [0, 1.25, 4.9],    target: [0, 1.15, 0],      inside: false },
+  inside:  { pos: [0.25, 1.45, 0.42], target: [-0.3, 1.05, -0.3], inside: true },
+  ceiling: { pos: [0.0, 1.15, 0.3],  target: [0.0, 2.2, -0.05], inside: true },
+  rear:    { pos: [1.2, 0.8, -2.6],  target: [0.1, 0.6, -0.5],  inside: false },
 };
 const VIEWS = {
   hero:    { pos: [3.1, 1.9, 4.3],   target: [0, 1.05, 0],      inside: false },
@@ -602,7 +611,11 @@ function setModel(key) {
   modelNameEl.textContent = M.name;
   dimsEl.textContent = M.dims;
   document.title = `spacenook · ${M.name}`;
-  history.replaceState(null, '', key === 'L' ? location.pathname : '#XL');
+  history.replaceState(null, '', key === 'L' ? location.pathname : '#' + key);
+  // tabs this pod offers (S: shell and felt only); the active one falls back to the shell
+  const allowed = M.groups || ['exterior', 'interior', 'sofa', 'handle'];
+  tabs.forEach((t, i) => { t.hidden = !allowed.includes(t.dataset.group); if (chipEls[i]) chipEls[i].hidden = t.hidden; });
+  if (!allowed.includes(activeGroup)) tabs.find((t) => t.dataset.group === 'exterior').click();
   if (pods[key]) { showPod(key); return; }
   loaderEl.classList.remove('done');
   barEl.style.width = '0%';
@@ -899,7 +912,7 @@ renderSwatches();
 let currentView = 'hero';
 function setView(name, instant = false) {
   wake();
-  const v = (podKey === 'XL' ? VIEWS_XL : VIEWS)[name];
+  const v = (podKey === 'XL' ? VIEWS_XL : podKey === 'S' ? VIEWS_S : VIEWS)[name];
   currentView = name;
   viewBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === name));
   controls.minDistance = v.inside ? 0.05 : 0.6;
@@ -1041,5 +1054,5 @@ window.__pod = {
   capture: () => { renderer.shadowMap.needsUpdate = true; composer.render(); return canvas.toDataURL('image/jpeg', 0.9); },
 };
 
-// start on L, or XL when the link ends in #XL
-setModel(location.hash === '#XL' ? 'XL' : 'L');
+// start on L, or S / XL when the link ends in #S / #XL
+setModel(MODELS[location.hash.slice(1)] ? location.hash.slice(1) : 'L');
