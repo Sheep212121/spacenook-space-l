@@ -157,11 +157,11 @@ controls.maxPolarAngle = Math.PI * 0.51;
 // material names; XL is 500 mm deeper (6 people), so its inside views sit further apart.
 const MODELS = {
   // S (2026-12-11): the single-person pod; its picker only offers the shell and the felt
-  S:  { file: './spacenook-S.glb?v=s26',   name: 'Space S · 单人舱',  dims: '1080 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
+  S:  { file: './spacenook-S.glb?v=s28',   name: 'Space S · 单人舱',  dims: '1080 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
   // S+ (2026-12-11): the 学习舱 (study pod) DWG, 1250 wide, fitted out as S
-  'S+': { file: './spacenook-SPlus.glb?v=sp3', name: 'Space S+ · 学习舱', dims: '1250 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
+  'S+': { file: './spacenook-SPlus.glb?v=sp5', name: 'Space S+ · 学习舱', dims: '1250 × 990 × 2300 mm', groups: ['exterior', 'interior'] },
   L:  { file: './spacenook-L.glb?v=c1',  name: 'Space L · 4 人舱',  dims: '2200 × 1532 × 2300 mm' },
-  XL: { file: './spacenook-XL.glb?v=xl17', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
+  XL: { file: './spacenook-XL.glb?v=xl19', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
 };
 const VIEWS_XL = {
   hero:    { pos: [3.4, 2.0, 4.9],   target: [0, 1.05, 0],      inside: false },
@@ -228,6 +228,29 @@ const HANDLES = [
   { name: '木纹门把', code: '橡木纹', hex: '#b9895a', img: './tex/oak_c.png', look: 'oak' },
   { name: '黑色塑料门把', code: '哑光 ABS', hex: '#1b1b1d', look: 'black' },
 ];
+// roof indicator's lit window (owner's photos, 2026-12-11): through the translucent shell the
+// light reads as a soft pill, near white in the middle with a green halo; drawn once on a canvas
+// and laid over the bar's front face
+let lampGlowMat = null;
+function lampGlow() {
+  if (lampGlowMat) return lampGlowMat;
+  const W = 1024, H = 176, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const pill = (w, h, blur, fill) => {
+    g.filter = `blur(${blur}px)`; g.fillStyle = fill; g.beginPath();
+    g.roundRect(W / 2 - w / 2, H / 2 - h / 2, w, h, h / 2); g.fill();
+  };
+  pill(600, 140, 22, 'rgba(30, 220, 110, 0.75)');
+  pill(500, 100, 10, 'rgba(90, 255, 160, 1)');
+  pill(420, 70, 7, 'rgba(240, 255, 248, 1)');
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  lampGlowMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false,
+    polygonOffset: true, polygonOffsetFactor: -2 });
+  lampGlowMat.name = 'SN_Lamp_Glow';
+  return lampGlowMat;
+}
 const groups = {
   exterior: { list: EXTERIORS, match: (n) => n.startsWith('SN_Exterior_White'), mats: [], pick: 1, target: null },
   interior: { list: INTERIORS, match: (n) => n.startsWith('SN_Felt_Harbour'), mats: [], pick: 0, target: null },
@@ -391,8 +414,13 @@ const LOOKS = [
       transparent: true, opacity: 0.82, envMapIntensity: 1.0 }) },
   { test: (n) => n === 'SN_Chrome_Zinc', make: () => ({ color: new THREE.Color(0xc9ced4), roughness: 0.26, metalness: 1, envMapIntensity: 1.2 }) },
   { test: (n) => n.startsWith('SN_Chrome'), make: (c) => ({ color: c, roughness: 0.12, metalness: 1, envMapIntensity: 1.2 }) },
-  // bar stool (owner, 2026-12-11): tube frame, column and base in silver mirror-finish steel;
-  // the seat pan under the fabric pad in plain white topcoat
+  // roof indicator (owner's photos, 2026-12-11): white translucent plastic bar, the faintest green
+  // from its own light; sensor hole and cable dark (the lit window: lampGlow below)
+  { test: (n) => n === 'SN_Lamp_Housing', make: () => ({ color: new THREE.Color(0xf1efe8), roughness: 0.5, metalness: 0,
+      emissive: new THREE.Color(0x3ccf7a), emissiveIntensity: 0.04, envMapIntensity: 0.6 }) },
+  { test: (n) => n === 'SN_Lamp_Hole' || n === 'SN_Lamp_Cable', make: () => ({ color: new THREE.Color(0x111111), roughness: 0.55, metalness: 0 }) },
+  // bar stool (owner, 2026-12-11): tube frame, seat pan and a ring at the column foot in white
+  // topcoat; column and base in silver mirror-finish steel
   { test: (n) => n === 'SN_Stool_Paint', make: () => ({ color: new THREE.Color(0xeeeeeb), roughness: 0.3, metalness: 0,
       clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.9 }) },
   { test: (n) => n === 'SN_Stool_Steel', make: () => ({ color: new THREE.Color(0xe2e5e8), roughness: 0.06, metalness: 1,
@@ -578,6 +606,7 @@ outgoingLight += vec3(uSheen * min(0.03 + 0.15 * snF + 0.05 * snSky + 0.08 * snB
       plasticHandle.push(o);
       o.visible = false;
     }
+    if (!Array.isArray(o.material) && o.material.name === 'SN_Lamp_Glow') { o.material = lampGlow(); o.castShadow = false; continue; }
     o.castShadow = true;
     o.receiveShadow = true;
     for (const m of mats) {
