@@ -161,7 +161,7 @@ const MODELS = {
   // S+ (2026-12-11): the 学习舱 (study pod) DWG, 1250 wide, fitted out as S
   'S+': { file: './spacenook-SPlus.glb?v=sp7', name: 'Space S+ · 学习舱', dims: '1250 × 990 × 2300 mm', groups: ['exterior', 'interior', 'handle'] },
   // M (2026-12-11): the 双人舱 (2-person) DWG, tub chairs and wall table as the owner's photos; shell, felt and handle (oak / black) pickers
-  M:  { file: './spacenook-M.glb?v=m5',   name: 'Space M · 双人舱',  dims: '1638 × 1282 × 2300 mm', groups: ['exterior', 'interior', 'handle'] },
+  M:  { file: './spacenook-M.glb?v=m6',   name: 'Space M · 双人舱',  dims: '1638 × 1282 × 2300 mm', groups: ['exterior', 'interior', 'handle'] },
   L:  { file: './spacenook-L.glb?v=c1',  name: 'Space L · 4 人舱',  dims: '2200 × 1532 × 2300 mm' },
   XL: { file: './spacenook-XL.glb?v=xl20', name: 'Space XL · 6 人舱', dims: '2200 × 2032 × 2300 mm' },
 };
