@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>spacenook · Space L 4 人舱</title>
-<link rel="stylesheet" href="style.css?v=c818d8cd">
+<link rel="stylesheet" href="style.css?v=ad37f686">
 <script type="importmap">
 { "imports": {
 "three": "./vendor/three/build/three.module.js",
@@ -25,6 +25,12 @@
 <button data-view="inside" aria-pressed="false">室内</button>
 <button data-view="ceiling" aria-pressed="false">天花板</button>
 <button data-view="rear" aria-pressed="false">背面</button>
+</nav>
+<nav class="camtools" aria-label="镜头">
+<button id="camIn" type="button" title="放大（按住连续）" aria-label="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button id="camOut" type="button" title="缩小（按住连续）" aria-label="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<button id="camUp" type="button" title="仰视：从地面往上看" aria-label="仰视"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18"/><path d="M6 17 18 6"/><path d="M12 6h6v6"/></svg></button>
+<button id="camReset" type="button" title="显示完整（双击空白处 / F 键）" aria-label="显示完整"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </nav>
 <aside class="model-pop" id="modelPopover" aria-label="Space series 型号">
 <div class="mp-head">
@@ -96,8 +102,8 @@
 <output id="levelOut" for="level">80%</output>
 </label>
 </section>
-<p class="hint">拖动旋转 · 滚轮放大缩小 · 右键平移 · 点门开关</p>
+<p class="hint">拖动旋转 · 滚轮/双指 放大缩小 · 双击飞到该处 · 双击空白 / F / 右侧 ⤢ 显示完整 · 右键/双指拖 平移</p>
 <div id="loader" role="status"><div class="bar"><i></i></div><span>载入模型…</span></div>
-<script type="module" src="app.min.js?v=c818d8cd"></script>
+<script type="module" src="app.min.js?v=ad37f686"></script>
 </body>
 </html>
